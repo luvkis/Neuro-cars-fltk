@@ -729,15 +729,18 @@ void SimulationWindow::drawScoreGraph(int gx, int gy, int gw, int gh) {
 void SimulationWindow::draw() {
   Fl_Double_Window::draw();
 
+  // 🌿 Приглушённый травяной фон
   fl_rectf(len_work_zone, 0, w() - len_work_zone, h(),
-           fl_rgb_color(56, 118, 64));
+           fl_rgb_color(44, 92, 62));
 
+  // 🧱 Граница рабочей зоны
   fl_color(fl_rgb_color(20, 23, 28));
   fl_line_style(FL_SOLID, 3);
   fl_line(len_work_zone, 0, len_work_zone, h());
 
+  // 🛣️ Полотно трассы и разметка
   if (is_closed) {
-    fl_color(fl_rgb_color(68, 74, 82));
+    fl_color(fl_rgb_color(52, 57, 65));
     for (size_t i = 0; i + 1 < track.size(); i += 2) {
       fl_begin_polygon();
       fl_vertex(track[i].start.x, track[i].start.y);
@@ -746,20 +749,39 @@ void SimulationWindow::draw() {
       fl_vertex(track[i + 1].start.x, track[i + 1].start.y);
       fl_end_polygon();
     }
-    fl_color(FL_WHITE);
+
+    // Осевая пунктирная линия по центру дороги
+    fl_color(fl_rgb_color(140, 148, 160));
+    fl_line_style(FL_DASH, 2);
+    for (size_t i = 0; i + 1 < track.size(); i += 2) {
+      int mx1 =
+          static_cast<int>((track[i].start.x + track[i + 1].start.x) * 0.5);
+      int my1 =
+          static_cast<int>((track[i].start.y + track[i + 1].start.y) * 0.5);
+      int mx2 = static_cast<int>((track[i].end.x + track[i + 1].end.x) * 0.5);
+      int my2 = static_cast<int>((track[i].end.y + track[i + 1].end.y) * 0.5);
+      fl_line(mx1, my1, mx2, my2);
+    }
+
+    // Стартовая линия
+    fl_color(fl_rgb_color(245, 247, 250));
     fl_line_style(FL_SOLID, 4);
     fl_line(
         static_cast<int>(track[0].start.x), static_cast<int>(track[0].start.y),
         static_cast<int>(track[1].start.x), static_cast<int>(track[1].start.y));
   }
 
-  fl_color(fl_rgb_color(235, 235, 235));
+  // 🚧 Красно-белые поребрики по стенам трассы
   fl_line_style(FL_SOLID, 3);
-  for (const auto &wall : track) {
-    fl_line(static_cast<int>(wall.start.x), static_cast<int>(wall.start.y),
-            static_cast<int>(wall.end.x), static_cast<int>(wall.end.y));
+  for (size_t i = 0; i < track.size(); ++i) {
+    fl_color((i / 2) % 2 == 0 ? fl_rgb_color(235, 238, 242)
+                              : fl_rgb_color(214, 69, 65));
+    fl_line(static_cast<int>(track[i].start.x),
+            static_cast<int>(track[i].start.y),
+            static_cast<int>(track[i].end.x), static_cast<int>(track[i].end.y));
   }
 
+  // 🏎️ Машинки
   if (car_spawned && is_closed) {
     if (mode == SimMode::RaceVsAI && !cars.empty()) {
       for (size_t i = 1; i < cars.size(); ++i) {
@@ -787,13 +809,24 @@ void SimulationWindow::draw() {
     }
   }
 
+  // ✏️ Линия рисования и подсветка точки замыкания
   if (is_drawing) {
-    fl_color(fl_rgb_color(255, 90, 90));
+    fl_color(fl_rgb_color(255, 196, 54));
     fl_line_style(FL_DOT, 2);
     fl_line(static_cast<int>(start_x), static_cast<int>(start_y),
             static_cast<int>(end_x), static_cast<int>(end_y));
+
+    if (segment_count >= 4) {
+      double d_start =
+          std::hypot(end_x - first_center.x, end_y - first_center.y);
+      fl_color(d_start <= min_dist_start ? fl_rgb_color(80, 220, 120)
+                                         : fl_rgb_color(220, 225, 235));
+      fl_line_style(FL_SOLID, 2);
+      fl_circle(first_center.x, first_center.y, min_dist_start);
+    }
   }
 
+  // 📊 Карточка статистики
   fl_rectf(20, 485, 210, 110, fl_rgb_color(44, 50, 60));
   fl_color(fl_rgb_color(75, 85, 100));
   fl_line_style(FL_SOLID, 1);
@@ -828,8 +861,10 @@ void SimulationWindow::draw() {
     fl_draw(score_text.c_str(), 30, 570);
   }
 
+  // 📈 График прогресса по поколениям
   drawScoreGraph(20, 602, 210, 72);
 
+  // ⌨️ Подсказки управления
   fl_color(fl_rgb_color(150, 160, 175));
   fl_font(FL_HELVETICA, 11);
   fl_draw("LMB: Draw track | RMB: Erase", 25, 692);
