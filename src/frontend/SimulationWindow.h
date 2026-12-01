@@ -39,13 +39,16 @@ public:
 
   int segment_count = 0;
 
-  // Настройки и режимы
   SimMode mode = SimMode::Training;
   int population_size = quantity_cars;
   int sim_speed = 1;
   double best_score = 0.0;
+  double current_gen_best = 0.0;
+  std::vector<double> score_history;
 
-  // Состояние зажатых клавиш для игрока в RaceVsAI
+  std::vector<Point> checkpoints;
+  std::vector<size_t> car_next_checkpoint;
+
   bool key_left = false;
   bool key_right = false;
   bool key_up = false;
@@ -61,9 +64,14 @@ public:
   bool segmentsIntersect(Point A, Point B, Point C, Point D) const;
   bool wallCrossesTrack(Point A, Point B, size_t skip_last) const;
   bool addTrackSegment(double x1, double y1, double x2, double y2);
+  void buildCheckpoints();
+  void checkCheckpointProgress(size_t idx);
+  void syncCurrentBestToPopulation();
+  void applyLoadedBrainToPopulation();
   void respawnCars();
   void updateSimulation();
   void drawCar(Car &car, bool is_leader, bool is_player);
+  void drawScoreGraph(int gx, int gy, int gw, int gh);
 
   int handle(int event) override;
   void draw() override;
@@ -71,6 +79,7 @@ public:
   static void start_btn_cb(Fl_Widget *w, void *data);
   static void next_gen_cb(Fl_Widget *w, void *data);
   static void save_btn_cb(Fl_Widget *w, void *data);
+  static void load_btn_cb(Fl_Widget *w, void *data);
   static void clear_btn_cb(Fl_Widget *w, void *data);
   static void cars_slider_cb(Fl_Widget *w, void *data);
   static void speed_slider_cb(Fl_Widget *w, void *data);
