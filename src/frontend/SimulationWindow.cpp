@@ -57,12 +57,13 @@ bool SimulationWindow::addTrackSegment(double x1, double y1, double x2,
 
   nx = (-dy) / distance;
   ny = dx / distance;
-  dir_x = ny;
-  dir_y = -nx;
+  dir_x = dx / distance;
+  dir_y = dy / distance;
 
   if (has_last_dir) {
     dot = last_dir_x * dir_x + last_dir_y * dir_y;
-    if (dot < max_angular)
+    double limit_dot = std::max(max_angular, 0.25);
+    if (dot < limit_dot)
       return false;
   }
 
@@ -79,8 +80,8 @@ bool SimulationWindow::addTrackSegment(double x1, double y1, double x2,
   if (segmentsIntersect(seg_left_start, new_left, seg_right_start, new_right)) {
     return false;
   }
-  if (wallCrossesTrack(seg_left_start, new_left, 2) ||
-      wallCrossesTrack(seg_right_start, new_right, 2)) {
+  if (wallCrossesTrack(seg_left_start, new_left, 4) ||
+      wallCrossesTrack(seg_right_start, new_right, 4)) {
     return false;
   }
 
