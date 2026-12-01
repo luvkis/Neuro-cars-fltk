@@ -10,10 +10,20 @@ struct Brain {
   float weight_diag_right;
   float weight_right;
 
+  // Веса для управления скоростью (throttle / brake)
+  float speed_weight_left = 0.0f;
+  float speed_weight_diag_left = 0.0f;
+  float speed_weight_center = 0.5f;
+  float speed_weight_diag_right = 0.0f;
+  float speed_weight_right = 0.0f;
+
   float fitness = 0.0f;
 
   float think(float sensor_left, float sensor_diag_left, float sensor_center,
               float sensor_diag_right, float sensor_right);
+  float thinkSpeed(float sensor_left, float sensor_diag_left,
+                   float sensor_center, float sensor_diag_right,
+                   float sensor_right);
   void mutate(float mutation_rate);
   Brain crossover(Brain partner);
 };

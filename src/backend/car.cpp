@@ -111,3 +111,15 @@ std::vector<double> Car::getSensorReadings(const std::vector<Wall> &walls) {
   }
   return readings;
 }
+
+void Car::setThrottle(double throttle_value) {
+  if (is_alive) {
+    // Преобразуем [-1..1] в [0..1], затем масштабируем в [min_speed..max_speed]
+    double norm = (throttle_value + 1.0) * 0.5;
+    if (norm < 0.0)
+      norm = 0.0;
+    if (norm > 1.0)
+      norm = 1.0;
+    speed = min_speed + norm * (max_speed - min_speed);
+  }
+}

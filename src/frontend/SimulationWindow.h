@@ -3,6 +3,7 @@
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
+#include <FL/Fl_Choice.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Value_Slider.H>
 #include <FL/fl_draw.H>
@@ -17,6 +18,8 @@
 #include "ai_brain.h"
 #include "car.h"
 #include "constants.h"
+
+enum class SimMode { Training = 0, RaceVsAI = 1 };
 
 class SimulationWindow : public Fl_Double_Window {
 public:
@@ -36,10 +39,17 @@ public:
 
   int segment_count = 0;
 
-  // Настройки с панели управления
+  // Настройки и режимы
+  SimMode mode = SimMode::Training;
   int population_size = quantity_cars;
   int sim_speed = 1;
   double best_score = 0.0;
+
+  // Состояние зажатых клавиш для игрока в RaceVsAI
+  bool key_left = false;
+  bool key_right = false;
+  bool key_up = false;
+  bool key_down = false;
 
   EvolutionManager manager;
   std::vector<Car> cars;
@@ -53,7 +63,7 @@ public:
   bool addTrackSegment(double x1, double y1, double x2, double y2);
   void respawnCars();
   void updateSimulation();
-  void drawCar(Car &car, bool is_leader);
+  void drawCar(Car &car, bool is_leader, bool is_player);
 
   int handle(int event) override;
   void draw() override;
@@ -64,5 +74,6 @@ public:
   static void clear_btn_cb(Fl_Widget *w, void *data);
   static void cars_slider_cb(Fl_Widget *w, void *data);
   static void speed_slider_cb(Fl_Widget *w, void *data);
+  static void mode_choice_cb(Fl_Widget *w, void *data);
   static void timer_cb(void *data);
 };

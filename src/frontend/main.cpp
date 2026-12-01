@@ -9,47 +9,49 @@ int main() {
   ui_panel->box(FL_FLAT_BOX);
   ui_panel->color(fl_rgb_color(33, 37, 43));
 
-  // Заголовок панели
-  Fl_Box *title_box = new Fl_Box(20, 20, 210, 40, "NEURO CARS");
+  Fl_Box *title_box = new Fl_Box(20, 15, 210, 35, "NEURO CARS");
   title_box->labelfont(FL_HELVETICA_BOLD);
   title_box->labelsize(22);
   title_box->labelcolor(fl_rgb_color(240, 245, 255));
 
-  // Кнопка START / RESTART
-  Fl_Button *start_btn = new Fl_Button(20, 75, 210, 48, "START / RESTART");
+  Fl_Choice *mode_choice = new Fl_Choice(20, 72, 210, 32, "Mode");
+  mode_choice->align(FL_ALIGN_TOP_LEFT);
+  mode_choice->labelcolor(fl_rgb_color(210, 220, 230));
+  mode_choice->add("Training");
+  mode_choice->add("Race vs AI");
+  mode_choice->value(0);
+  mode_choice->callback(SimulationWindow::mode_choice_cb, &win);
+
+  Fl_Button *start_btn = new Fl_Button(20, 116, 210, 44, "START / RESTART");
   start_btn->color(fl_rgb_color(46, 160, 67));
   start_btn->labelcolor(FL_WHITE);
   start_btn->labelfont(FL_HELVETICA_BOLD);
   start_btn->labelsize(14);
   start_btn->callback(SimulationWindow::start_btn_cb, &win);
 
-  // Кнопка NEXT GEN
-  Fl_Button *next_gen_btn = new Fl_Button(20, 135, 210, 40, "NEXT GENERATION");
+  Fl_Button *next_gen_btn = new Fl_Button(20, 168, 210, 38, "NEXT GEN / RESET");
   next_gen_btn->color(fl_rgb_color(47, 129, 247));
   next_gen_btn->labelcolor(FL_WHITE);
   next_gen_btn->labelfont(FL_HELVETICA_BOLD);
   next_gen_btn->labelsize(13);
   next_gen_btn->callback(SimulationWindow::next_gen_cb, &win);
 
-  // Кнопка SAVE BEST
-  Fl_Button *save_btn = new Fl_Button(20, 185, 210, 40, "SAVE BEST BRAIN");
+  Fl_Button *save_btn = new Fl_Button(20, 214, 210, 38, "SAVE BEST BRAIN");
   save_btn->color(fl_rgb_color(210, 153, 34));
   save_btn->labelcolor(FL_WHITE);
   save_btn->labelfont(FL_HELVETICA_BOLD);
   save_btn->labelsize(13);
   save_btn->callback(SimulationWindow::save_btn_cb, &win);
 
-  // Кнопка CLEAR TRACK
-  Fl_Button *clear_btn = new Fl_Button(20, 235, 210, 36, "CLEAR TRACK");
+  Fl_Button *clear_btn = new Fl_Button(20, 260, 210, 36, "CLEAR TRACK");
   clear_btn->color(fl_rgb_color(200, 60, 60));
   clear_btn->labelcolor(FL_WHITE);
   clear_btn->labelfont(FL_HELVETICA_BOLD);
   clear_btn->labelsize(13);
   clear_btn->callback(SimulationWindow::clear_btn_cb, &win);
 
-  // Слайдер количества машинок (минимум 5, чтобы не ломать breedNextGeneration)
   Fl_Value_Slider *cars_slider =
-      new Fl_Value_Slider(20, 315, 210, 30, "Cars Population");
+      new Fl_Value_Slider(20, 332, 210, 28, "Cars Population");
   cars_slider->type(FL_HOR_NICE_SLIDER);
   cars_slider->align(FL_ALIGN_TOP_LEFT);
   cars_slider->labelcolor(fl_rgb_color(210, 220, 230));
@@ -61,9 +63,8 @@ int main() {
   cars_slider->value(quantity_cars);
   cars_slider->callback(SimulationWindow::cars_slider_cb, &win);
 
-  // Слайдер скорости симуляции
   Fl_Value_Slider *speed_slider =
-      new Fl_Value_Slider(20, 390, 210, 30, "Simulation Speed (x)");
+      new Fl_Value_Slider(20, 400, 210, 28, "Simulation Speed (x)");
   speed_slider->type(FL_HOR_NICE_SLIDER);
   speed_slider->align(FL_ALIGN_TOP_LEFT);
   speed_slider->labelcolor(fl_rgb_color(210, 220, 230));

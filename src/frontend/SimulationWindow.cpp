@@ -17,8 +17,6 @@ bool SimulationWindow::segmentsIntersect(Point A, Point B, Point C,
   double t = ((A.x - C.x) * (C.y - D.y) - (A.y - C.y) * (C.x - D.x)) / det;
   double u = ((A.x - C.x) * (A.y - B.y) - (A.y - C.y) * (A.x - B.x)) / det;
 
-  // Строго внутри отрезков, чтобы касание соседних стен не считалось
-  // пересечением
   return (t > 0.001 && t < 0.999 && u > 0.001 && u < 0.999);
 }
 
@@ -78,7 +76,6 @@ bool SimulationWindow::addTrackSegment(double x1, double y1, double x2,
       has_last_points ? last_right
                       : Point{x1 - nx * track_width, y1 - ny * track_width};
 
-  // Запрещаем самопересечение новых стен между собой и со старой трассой
   if (segmentsIntersect(seg_left_start, new_left, seg_right_start, new_right)) {
     return false;
   }
@@ -118,20 +115,50 @@ void SimulationWindow::respawnCars() {
                                   track[0].end.x - track[0].start.x);
 
   cars.clear();
-  size_t count = manager.population.size();
-  for (size_t i = 0; i < count; ++i) {
-    double offset_x = (rand() % spawn_rand) - var;
-    double offset_y = (rand() % spawn_rand) - var;
-    cars.emplace_back(base_x + offset_x, base_y + offset_y, start_angle, 2.5);
+
+  if (mode == SimMode::RaceVsAI) {
+    // cars[0] — игрок, cars[1] — ИИ-чемпион
+    cars.emplace_back(base_x, base_y - 8.0, start_angle, 2.5);
+    cars.emplace_back(base_x, base_y + 8.0, start_angle, 2.5);
+    manager.alive_cars_count = 2;
+  } else {
+    size_t count = manager.population.size();
+    for (size_t i = 0; i < count; ++i) {
+      double offset_x = (rand() % spawn_rand) - var;
+      double offset_y = (rand() % spawn_rand) - var;
+      cars.emplace_back(base_x + offset_x, base_y + offset_y, start_angle, 2.5);
+    }
+    manager.alive_cars_count = static_cast<int>(cars.size());
   }
+
   car_spawned = true;
 }
 
 int SimulationWindow::handle(int event) {
+  if (event == FL_KEYDOWN || event == FL_KEYUP) {
+    bool down = (event == FL_KEYDOWN);
+    int key = Fl::event_key();
+    if (key == FL_Left || key == 'a' || key == 'A') {
+      key_left = down;
+      return 1;
+    }
+    if (key == FL_Right || key == 'd' || key == 'D') {
+      key_right = down;
+      return 1;
+    }
+    if (key == FL_Up || key == 'w' || key == 'W') {
+      key_up = down;
+      return 1;
+    }
+    if (key == FL_Down || key == 's' || key == 'S') {
+      key_down = down;
+      return 1;
+    }
+  }
+
   int mouse_x = Fl::event_x();
   int mouse_y = Fl::event_y();
 
-  // Все события на левой панели отдаём виджетам FLTK (кнопкам и слайдерам)
   if (!is_drawing && !is_erasing && mouse_x <= len_work_zone) {
     return Fl_Double_Window::handle(event);
   }
@@ -238,12 +265,16 @@ void SimulationWindow::next_gen_cb(Fl_Widget *, void *data) {
   if (!win || !win->is_running || !win->car_spawned)
     return;
 
-  for (size_t i = 0; i < win->cars.size(); ++i) {
-    win->manager.getBrain(static_cast<int>(i)).fitness =
-        static_cast<float>(win->cars[i].score);
+  if (win->mode == SimMode::RaceVsAI) {
+    win->respawnCars();
+  } else {
+    for (size_t i = 0; i < win->cars.size(); ++i) {
+      win->manager.getBrain(static_cast<int>(i)).fitness =
+          static_cast<float>(win->cars[i].score);
+    }
+    win->manager.breedNextGeneration();
+    win->respawnCars();
   }
-  win->manager.breedNextGeneration();
-  win->respawnCars();
   win->redraw();
 }
 
@@ -288,10 +319,25 @@ void SimulationWindow::speed_slider_cb(Fl_Widget *w, void *data) {
   }
 }
 
+void SimulationWindow::mode_choice_cb(Fl_Widget *w, void *data) {
+  auto *choice = static_cast<Fl_Choice *>(w);
+  auto *win = static_cast<SimulationWindow *>(data);
+  if (win && choice) {
+    win->mode = (choice->value() == 1) ? SimMode::RaceVsAI : SimMode::Training;
+    if (win->is_closed && win->track.size() >= 2) {
+      win->manager.loadBestBrain("best_brain.txt");
+      win->respawnCars();
+      win->is_running = true;
+      win->redraw();
+    }
+  }
+}
+
 void SimulationWindow::timer_cb(void *data) {
   auto *win = static_cast<SimulationWindow *>(data);
   if (win) {
-    for (int step = 0; step < win->sim_speed; ++step) {
+    int steps = (win->mode == SimMode::RaceVsAI) ? 1 : win->sim_speed;
+    for (int step = 0; step < steps; ++step) {
       win->updateSimulation();
     }
     win->redraw();
@@ -303,6 +349,60 @@ void SimulationWindow::updateSimulation() {
   if (!is_running || !car_spawned || !is_closed || track.size() < 2)
     return;
 
+  if (mode == SimMode::RaceVsAI) {
+    if (cars.size() < 2)
+      return;
+
+    // 1. Машина игрока (cars[0])
+    if (cars[0].is_alive) {
+      double steer_player = 0.0;
+      if (key_left)
+        steer_player -= 1.0;
+      if (key_right)
+        steer_player += 1.0;
+
+      double throttle_player = 0.0;
+      if (key_up)
+        throttle_player = 1.0;
+      else if (key_down)
+        throttle_player = -1.0;
+      else
+        throttle_player = 0.2; // Лёгкий крейсерский ход без зажатого газа
+
+      cars[0].applySteering(steer_player);
+      cars[0].setThrottle(throttle_player);
+      cars[0].getSensorReadings(track);
+      cars[0].update(track);
+    }
+
+    // 2. Машина ИИ (cars[1]) на весах лучшего мозга (population[0])
+    if (cars[1].is_alive) {
+      auto readings = cars[1].getSensorReadings(track);
+      float s0 = static_cast<float>(readings[0] / cars[1].sensor_length);
+      float s1 = static_cast<float>(readings[1] / cars[1].sensor_length);
+      float s2 = static_cast<float>(readings[2] / cars[1].sensor_length);
+      float s3 = static_cast<float>(readings[3] / cars[1].sensor_length);
+      float s4 = static_cast<float>(readings[4] / cars[1].sensor_length);
+
+      Brain &champ = manager.getBrain(0);
+      float steer_ai = champ.think(s0, s1, s2, s3, s4);
+      float throttle_ai = champ.thinkSpeed(s0, s1, s2, s3, s4);
+
+      cars[1].applySteering(steer_ai);
+      cars[1].setThrottle(throttle_ai);
+      cars[1].update(track);
+    }
+
+    int alive = (cars[0].is_alive ? 1 : 0) + (cars[1].is_alive ? 1 : 0);
+    manager.alive_cars_count = alive;
+
+    if (alive == 0) {
+      respawnCars();
+    }
+    return;
+  }
+
+  // Режим Training
   int prev_gen = manager.current_generation;
 
   for (size_t i = 0; i < cars.size(); ++i) {
@@ -316,9 +416,12 @@ void SimulationWindow::updateSimulation() {
     float s3 = static_cast<float>(readings[3] / cars[i].sensor_length);
     float s4 = static_cast<float>(readings[4] / cars[i].sensor_length);
 
-    float steer =
-        manager.getBrain(static_cast<int>(i)).think(s0, s1, s2, s3, s4);
+    Brain &brain = manager.getBrain(static_cast<int>(i));
+    float steer = brain.think(s0, s1, s2, s3, s4);
+    float throttle = brain.thinkSpeed(s0, s1, s2, s3, s4);
+
     cars[i].applySteering(steer);
+    cars[i].setThrottle(throttle);
     cars[i].update(track);
 
     if (cars[i].score > best_score) {
@@ -326,8 +429,7 @@ void SimulationWindow::updateSimulation() {
     }
 
     if (!cars[i].is_alive) {
-      manager.getBrain(static_cast<int>(i)).fitness =
-          static_cast<float>(cars[i].score);
+      brain.fitness = static_cast<float>(cars[i].score);
       manager.carCrashed();
     }
   }
@@ -337,7 +439,7 @@ void SimulationWindow::updateSimulation() {
   }
 }
 
-void SimulationWindow::drawCar(Car &car, bool is_leader) {
+void SimulationWindow::drawCar(Car &car, bool is_leader, bool is_player) {
   double cx = car.position.x;
   double cy = car.position.y;
   double ca = std::cos(car.angle);
@@ -347,8 +449,7 @@ void SimulationWindow::drawCar(Car &car, bool is_leader) {
     return {cx + lx * ca - ly * sa, cy + lx * sa + ly * ca};
   };
 
-  // Лучи сенсоров рисуем только для лидера
-  if (is_leader && car.is_alive) {
+  if ((is_leader || is_player) && car.is_alive) {
     auto endpoints = car.getSensorEndPoints();
     for (const auto &ep : endpoints) {
       Point hit_pt = ep;
@@ -378,7 +479,6 @@ void SimulationWindow::drawCar(Car &car, bool is_leader) {
     }
   }
 
-  // Корпус машинки (спорткар с суженным носом)
   Point p1 = rot(-9, -5);
   Point p2 = rot(5, -5);
   Point p3 = rot(10, -3);
@@ -388,10 +488,12 @@ void SimulationWindow::drawCar(Car &car, bool is_leader) {
 
   if (!car.is_alive) {
     fl_color(fl_rgb_color(95, 100, 110));
+  } else if (is_player) {
+    fl_color(fl_rgb_color(46, 204, 113)); // Зелёный игрок
   } else if (is_leader) {
-    fl_color(fl_rgb_color(255, 200, 40)); // Золотой лидер
+    fl_color(fl_rgb_color(255, 200, 40)); // Золотой лидер / ИИ
   } else {
-    fl_color(fl_rgb_color(60, 165, 250)); // Голубые машины
+    fl_color(fl_rgb_color(60, 165, 250));
   }
 
   fl_begin_polygon();
@@ -403,7 +505,6 @@ void SimulationWindow::drawCar(Car &car, bool is_leader) {
   fl_vertex(p6.x, p6.y);
   fl_end_polygon();
 
-  // Контур корпуса
   fl_color(FL_BLACK);
   fl_line_style(FL_SOLID, 1);
   fl_begin_loop();
@@ -415,7 +516,6 @@ void SimulationWindow::drawCar(Car &car, bool is_leader) {
   fl_vertex(p6.x, p6.y);
   fl_end_loop();
 
-  // Лобовое стекло
   Point w1 = rot(-2, -3.5);
   Point w2 = rot(4, -3.2);
   Point w3 = rot(4, 3.2);
@@ -432,16 +532,13 @@ void SimulationWindow::drawCar(Car &car, bool is_leader) {
 void SimulationWindow::draw() {
   Fl_Double_Window::draw();
 
-  // Травяной фон справа от панели
   fl_rectf(len_work_zone, 0, w() - len_work_zone, h(),
            fl_rgb_color(56, 118, 64));
 
-  // Разделитель панели и сцены
   fl_color(fl_rgb_color(20, 23, 28));
   fl_line_style(FL_SOLID, 3);
   fl_line(len_work_zone, 0, len_work_zone, h());
 
-  // Асфальт трассы
   if (is_closed) {
     fl_color(fl_rgb_color(68, 74, 82));
     for (size_t i = 0; i + 1 < track.size(); i += 2) {
@@ -452,7 +549,6 @@ void SimulationWindow::draw() {
       fl_vertex(track[i + 1].start.x, track[i + 1].start.y);
       fl_end_polygon();
     }
-    // Стартовая линия
     fl_color(FL_WHITE);
     fl_line_style(FL_SOLID, 4);
     fl_line(
@@ -460,7 +556,6 @@ void SimulationWindow::draw() {
         static_cast<int>(track[1].start.x), static_cast<int>(track[1].start.y));
   }
 
-  // Бортики трассы
   fl_color(fl_rgb_color(235, 235, 235));
   fl_line_style(FL_SOLID, 3);
   for (const auto &wall : track) {
@@ -468,24 +563,28 @@ void SimulationWindow::draw() {
             static_cast<int>(wall.end.x), static_cast<int>(wall.end.y));
   }
 
-  // Отрисовка машин (лидера рисуем последним, чтобы он был поверх всех)
   if (car_spawned && is_closed) {
-    int leader_idx = -1;
-    double max_alive_score = -1.0;
-    for (size_t i = 0; i < cars.size(); ++i) {
-      if (cars[i].is_alive && cars[i].score > max_alive_score) {
-        max_alive_score = cars[i].score;
-        leader_idx = static_cast<int>(i);
+    if (mode == SimMode::RaceVsAI && cars.size() >= 2) {
+      drawCar(cars[1], true, false);
+      drawCar(cars[0], false, true);
+    } else {
+      int leader_idx = -1;
+      double max_alive_score = -1.0;
+      for (size_t i = 0; i < cars.size(); ++i) {
+        if (cars[i].is_alive && cars[i].score > max_alive_score) {
+          max_alive_score = cars[i].score;
+          leader_idx = static_cast<int>(i);
+        }
       }
-    }
 
-    for (size_t i = 0; i < cars.size(); ++i) {
-      if (static_cast<int>(i) != leader_idx) {
-        drawCar(cars[i], false);
+      for (size_t i = 0; i < cars.size(); ++i) {
+        if (static_cast<int>(i) != leader_idx) {
+          drawCar(cars[i], false, false);
+        }
       }
-    }
-    if (leader_idx >= 0) {
-      drawCar(cars[leader_idx], true);
+      if (leader_idx >= 0) {
+        drawCar(cars[leader_idx], true, false);
+      }
     }
   }
 
@@ -496,31 +595,41 @@ void SimulationWindow::draw() {
             static_cast<int>(end_x), static_cast<int>(end_y));
   }
 
-  // Карточка статистики на левой панели
-  fl_rectf(20, 500, 210, 120, fl_rgb_color(44, 50, 60));
+  fl_rectf(20, 520, 210, 125, fl_rgb_color(44, 50, 60));
   fl_color(fl_rgb_color(75, 85, 100));
   fl_line_style(FL_SOLID, 1);
-  fl_rect(20, 500, 210, 120);
+  fl_rect(20, 520, 210, 125);
 
   fl_color(fl_rgb_color(235, 240, 245));
-  fl_font(FL_HELVETICA_BOLD, 15);
-  std::string gen_text =
-      "Generation: " + std::to_string(manager.current_generation);
-  std::string alive_text =
-      "Alive: " + std::to_string(manager.alive_cars_count) + " / " +
-      std::to_string(cars.size());
-  std::string score_text =
-      "Best Score: " + std::to_string(static_cast<int>(best_score));
+  fl_font(FL_HELVETICA_BOLD, 14);
+  if (mode == SimMode::RaceVsAI) {
+    std::string p_score =
+        "You (Green): " +
+        std::to_string(cars.size() > 0 ? static_cast<int>(cars[0].score) : 0);
+    std::string ai_score =
+        "AI (Gold): " +
+        std::to_string(cars.size() > 1 ? static_cast<int>(cars[1].score) : 0);
+    fl_draw("MODE: RACE VS AI", 32, 548);
+    fl_draw(p_score.c_str(), 32, 580);
+    fl_draw(ai_score.c_str(), 32, 612);
+  } else {
+    std::string gen_text =
+        "Generation: " + std::to_string(manager.current_generation);
+    std::string alive_text =
+        "Alive: " + std::to_string(manager.alive_cars_count) + " / " +
+        std::to_string(cars.size());
+    std::string score_text =
+        "Best Score: " + std::to_string(static_cast<int>(best_score));
 
-  fl_draw(gen_text.c_str(), 35, 535);
-  fl_draw(alive_text.c_str(), 35, 568);
-  fl_draw(score_text.c_str(), 35, 601);
+    fl_draw(gen_text.c_str(), 32, 548);
+    fl_draw(alive_text.c_str(), 32, 580);
+    fl_draw(score_text.c_str(), 32, 612);
+  }
 
-  // Подсказка по управлению внизу панели
   fl_color(fl_rgb_color(150, 160, 175));
   fl_font(FL_HELVETICA, 12);
-  fl_draw("LMB drag: Draw closed track", 25, 665);
-  fl_draw("RMB drag: Erase walls", 25, 685);
+  fl_draw("LMB drag: Draw closed track", 25, 670);
+  fl_draw("Arrows / WASD: Drive in Race", 25, 690);
 
   fl_line_style(0);
 }
