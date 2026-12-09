@@ -14,13 +14,14 @@ inline double pointDistance(Point a, Point b) {
   return std::hypot(a.x - b.x, a.y - b.y);
 }
 
-inline bool closed(const std::vector<Point>& points) {
-  return points.size() >= 8 && pointDistance(points.front(), points.back()) == 0;
+inline bool closed(const std::vector<Point> &points) {
+  return points.size() >= 8 &&
+         pointDistance(points.front(), points.back()) == 0;
 }
 
 // Магнит включается только после достаточно длинного пути и ухода от начала.
 // После замыкания лишние движения мыши не портят готовый контур.
-inline void append(std::vector<Point>& points, Point p, bool release = false) {
+inline void append(std::vector<Point> &points, Point p, bool release = false) {
   if (points.empty() || closed(points)) {
     return;
   }
@@ -29,9 +30,11 @@ inline void append(std::vector<Point>& points, Point p, bool release = false) {
     bool leftStart = false;
     for (size_t i = 1; i < points.size(); ++i) {
       length += pointDistance(points[i - 1], points[i]);
-      leftStart = leftStart || pointDistance(points.front(), points[i]) > 2 * snapRadius;
+      leftStart = leftStart ||
+                  pointDistance(points.front(), points[i]) > 2 * snapRadius;
     }
-    if (leftStart && length + pointDistance(points.back(), points.front()) >= minLoopLength) {
+    if (leftStart && length + pointDistance(points.back(), points.front()) >=
+                         minLoopLength) {
       points.push_back(points.front());
       return;
     }

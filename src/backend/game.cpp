@@ -30,7 +30,7 @@ void Game::clearCustom() {
   }
 }
 
-bool Game::setCustom(const std::vector<Point>& points, std::string& error) {
+bool Game::setCustom(const std::vector<Point> &points, std::string &error) {
   if (level != customLevel || active()) {
     error = "Stop the race or training before drawing.";
     return false;

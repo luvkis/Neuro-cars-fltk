@@ -13,11 +13,11 @@ public:
   int lastFinished = 0;
   bool running = false;
 
-  void start(const Track& track, int count);
-  void spawn(const Track& track);
-  void step(const Track& track);
-  void next(const Track& track);
-  int finished(const Track& track) const;
-  bool save(const std::string& filename) const;
-  bool load(const Track& track, int count, const std::string& filename);
+  void start(const Track &track, int count);
+  void spawn(const Track &track);
+  void step(const Track &track);
+  void next(const Track &track);
+  int finished(const Track &track) const;
+  bool save(const std::string &filename) const;
+  bool load(const Track &track, int count, const std::string &filename);
 };

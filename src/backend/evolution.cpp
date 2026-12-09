@@ -35,8 +35,10 @@ void EvolutionManager::breedNextGeneration() {
 
   // Элиту переносим без мутаций, остальных создаём из лучших родителей.
   std::vector<Brain> new_population;
-  int elite_count = std::min(5, std::max(1, static_cast<int>(population.size()) / 2));
-  for (int i = 0; i < elite_count && i < static_cast<int>(population.size()); ++i) {
+  int elite_count =
+      std::min(5, std::max(1, static_cast<int>(population.size()) / 2));
+  for (int i = 0; i < elite_count && i < static_cast<int>(population.size());
+       ++i) {
     new_population.push_back(population[i]);
   }
   for (size_t i = new_population.size(); i < population.size(); i++) {

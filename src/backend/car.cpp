@@ -90,7 +90,8 @@ void Car::applySteering(double steer_value) {
     angle += steer_value * turn_speed;
   }
 }
-// Для каждого луча ищем ближайшую стену; слишком малая дистанция — столкновение.
+// Для каждого луча ищем ближайшую стену; слишком малая дистанция —
+// столкновение.
 std::vector<double> Car::getSensorReadings(const std::vector<Wall> &walls) {
   std::vector<Point> endpoints = getSensorEndPoints();
   std::vector<double> readings;

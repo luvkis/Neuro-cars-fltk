@@ -6,9 +6,7 @@
 namespace {
 constexpr double pi = 3.141592653589793;
 
-double distance(Point a, Point b) {
-  return std::hypot(a.x - b.x, a.y - b.y);
-}
+double distance(Point a, Point b) { return std::hypot(a.x - b.x, a.y - b.y); }
 
 // Единичная нормаль к отрезку: нужна для построения краёв дороги.
 Point normal(Point a, Point b) {
@@ -22,9 +20,9 @@ double cross(Point a, Point b, Point c) {
 
 bool onSegment(Point a, Point b, Point c) {
   constexpr double eps = 1e-7;
-  return std::abs(cross(a, b, c)) < eps &&
-         c.x >= std::min(a.x, b.x) - eps && c.x <= std::max(a.x, b.x) + eps &&
-         c.y >= std::min(a.y, b.y) - eps && c.y <= std::max(a.y, b.y) + eps;
+  return std::abs(cross(a, b, c)) < eps && c.x >= std::min(a.x, b.x) - eps &&
+         c.x <= std::max(a.x, b.x) + eps && c.y >= std::min(a.y, b.y) - eps &&
+         c.y <= std::max(a.y, b.y) + eps;
 }
 
 bool intersects(Wall a, Wall b) {
@@ -33,12 +31,12 @@ bool intersects(Wall a, Wall b) {
   const double z = cross(b.start, b.end, a.start);
   const double w = cross(b.start, b.end, a.end);
   return (x * y < 0 && z * w < 0) || onSegment(a.start, a.end, b.start) ||
-         onSegment(a.start, a.end, b.end) || onSegment(b.start, b.end, a.start) ||
-         onSegment(b.start, b.end, a.end);
+         onSegment(a.start, a.end, b.end) ||
+         onSegment(b.start, b.end, a.start) || onSegment(b.start, b.end, a.end);
 }
 
 // Из центральной линии получаем два замкнутых края дороги.
-Track makeTrack(const std::vector<Point>& points) {
+Track makeTrack(const std::vector<Point> &points) {
   Track track;
   track.centers = points;
   const size_t n = points.size();
@@ -50,10 +48,10 @@ Track makeTrack(const std::vector<Point>& points) {
       return {};
     }
     Point v = normal(a, b);
-    left.push_back({points[i].x + v.x * roadHalfWidth,
-                    points[i].y + v.y * roadHalfWidth});
-    right.push_back({points[i].x - v.x * roadHalfWidth,
-                     points[i].y - v.y * roadHalfWidth});
+    left.push_back(
+        {points[i].x + v.x * roadHalfWidth, points[i].y + v.y * roadHalfWidth});
+    right.push_back(
+        {points[i].x - v.x * roadHalfWidth, points[i].y - v.y * roadHalfWidth});
   }
   for (size_t i = 0; i < n; ++i) {
     const size_t j = (i + 1) % n;
@@ -64,7 +62,7 @@ Track makeTrack(const std::vector<Point>& points) {
 }
 
 // Усреднение соседних точек сглаживает резкие углы замкнутого контура.
-void smooth(std::vector<Point>& points, int passes) {
+void smooth(std::vector<Point> &points, int passes) {
   const size_t n = points.size();
   for (int pass = 0; pass < passes; ++pass) {
     const auto old = points;
@@ -88,13 +86,13 @@ double interpolate(double a, double b, double c, double d, double t) {
 std::vector<Point> complexLoop(int level) {
   std::vector<Point> control;
   if (level == 2) {
-    control = {{870,400},{875,600},{770,685},{625,620},{480,680},
-               {365,590},{370,400},{450,300},{535,370},{625,255},
-               {715,330},{800,240},{875,280}};
+    control = {{870, 400}, {875, 600}, {770, 685}, {625, 620}, {480, 680},
+               {365, 590}, {370, 400}, {450, 300}, {535, 370}, {625, 255},
+               {715, 330}, {800, 240}, {875, 280}};
   } else {
-    control = {{865,400},{865,610},{750,680},{650,600},{650,445},
-               {550,400},{465,485},{465,600},{365,590},{355,360},
-               {425,195},{600,150},{785,200},{865,280}};
+    control = {{865, 400}, {865, 610}, {750, 680}, {650, 600}, {650, 445},
+               {550, 400}, {465, 485}, {465, 600}, {365, 590}, {355, 360},
+               {425, 195}, {600, 150}, {785, 200}, {865, 280}};
   }
   std::vector<Point> points;
   const size_t n = control.size();
@@ -114,7 +112,7 @@ std::vector<Point> complexLoop(int level) {
 }
 
 // Проверяем не только пересечения стен, но и пересечения контрольных линий.
-bool overlaps(const Track& track) {
+bool overlaps(const Track &track) {
   const size_t n = track.centers.size();
   for (size_t i = 0; i < track.walls.size(); ++i) {
     for (size_t k = i + 1; k < track.walls.size(); ++k) {
@@ -164,7 +162,7 @@ Track presetTrack(int level) {
   return makeTrack(points);
 }
 
-Track customTrack(const std::vector<Point>& raw, std::string& error) {
+Track customTrack(const std::vector<Point> &raw, std::string &error) {
   error.clear();
   if (raw.size() < 8) {
     error = "Draw a longer loop. It closes automatically.";
@@ -219,7 +217,8 @@ Track customTrack(const std::vector<Point>& raw, std::string& error) {
     Point b = resampled[i];
     Point c = resampled[(i + 1) % n];
     const double d = distance(a, b) * distance(b, c);
-    if (d < 1 || ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y)) / d < .35) {
+    if (d < 1 ||
+        ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y)) / d < .35) {
       error = "Use wider, smoother turns.";
       return {};
     }
@@ -229,8 +228,9 @@ Track customTrack(const std::vector<Point>& raw, std::string& error) {
     error = "Invalid track shape.";
     return {};
   }
-  for (const auto& wall : track.walls) {
-    if (wall.start.x < 257 || wall.start.x > 993 || wall.start.y < 7 || wall.start.y > 793) {
+  for (const auto &wall : track.walls) {
+    if (wall.start.x < 257 || wall.start.x > 993 || wall.start.y < 7 ||
+        wall.start.y > 793) {
       error = "Keep the road inside the field.";
       return {};
     }
@@ -243,9 +243,10 @@ Track customTrack(const std::vector<Point>& raw, std::string& error) {
 }
 
 // Смещение поперёк дороги позволяет поставить две машины рядом на старте.
-Car spawnCar(const Track& track, double lateral, double speed) {
+Car spawnCar(const Track &track, double lateral, double speed) {
   Point a = track.centers[0], b = track.centers[1];
   const double angle = std::atan2(b.y - a.y, b.x - a.x);
   return Car(a.x + 2 * std::cos(angle) - lateral * std::sin(angle),
-             a.y + 2 * std::sin(angle) + lateral * std::cos(angle), angle, speed);
+             a.y + 2 * std::sin(angle) + lateral * std::cos(angle), angle,
+             speed);
 }

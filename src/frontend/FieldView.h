@@ -1,6 +1,6 @@
 #pragma once
-#include <algorithm>
 #include "car.h"
+#include <algorithm>
 
 // Физика работает в постоянных координатах; масштабируется только изображение.
 struct FieldView {

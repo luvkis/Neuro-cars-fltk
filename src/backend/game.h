@@ -22,11 +22,11 @@ public:
   void selectMode(Mode mode);
   void selectLevel(int level);
   void clearCustom();
-  bool setCustom(const std::vector<Point>& points, std::string& error);
+  bool setCustom(const std::vector<Point> &points, std::string &error);
   void start();
   void step();
 
-  const std::vector<Car>& cars() const {
+  const std::vector<Car> &cars() const {
     return mode == Mode::Play ? race.cars : training.cars;
   }
   bool active() const {

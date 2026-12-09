@@ -3,9 +3,9 @@
 #include <cmath>
 
 Brain opponentBrain(int level) {
-  const auto& info = levels[validLevel(level) ? level : customLevel];
-  const auto& steer = info.steering;
-  const auto& speed = info.throttle;
+  const auto &info = levels[validLevel(level) ? level : customLevel];
+  const auto &steer = info.steering;
+  const auto &speed = info.throttle;
   Brain b{};
   b.weight_left = steer[0];
   b.weight_diag_left = steer[1];
@@ -21,12 +21,12 @@ Brain opponentBrain(int level) {
 }
 
 // Пять расстояний нормируются и поступают в два нейрона: руль и газ.
-void driveAI(Car& car, Brain& brain, const std::vector<Wall>& walls) {
+void driveAI(Car &car, Brain &brain, const std::vector<Wall> &walls) {
   if (!car.is_alive) {
     return;
   }
   auto r = car.getSensorReadings(walls);
-  for (auto& x : r) {
+  for (auto &x : r) {
     x /= car.sensor_length;
   }
   car.applySteering(brain.think(r[0], r[1], r[2], r[3], r[4]));
@@ -34,7 +34,7 @@ void driveAI(Car& car, Brain& brain, const std::vector<Wall>& walls) {
   car.update(walls);
 }
 
-void Race::prepare(const Track& track, int level) {
+void Race::prepare(const Track &track, int level) {
   *this = Race{};
   if (!track.valid()) {
     return;
@@ -57,7 +57,7 @@ void Race::start() {
   }
 }
 
-void Race::step(const Track& track, const DriveInput& input) {
+void Race::step(const Track &track, const DriveInput &input) {
   if (!track.valid() || cars.size() != 2 || progress.size() != 2) {
     return;
   }
@@ -72,7 +72,7 @@ void Race::step(const Track& track, const DriveInput& input) {
     return;
   }
   ++ticks;
-  auto& player = cars[0];
+  auto &player = cars[0];
   auto before = player.position;
   player.applySteering(double(input.right) - double(input.left));
   // Газ и тормоз меняют скорость постепенно, а не мгновенно.
@@ -89,7 +89,7 @@ void Race::step(const Track& track, const DriveInput& input) {
   }
   progress[0].advance(before, player, track);
 
-  auto& ai = cars[1];
+  auto &ai = cars[1];
   before = ai.position;
   driveAI(ai, opponent, track.walls);
   progress[1].advance(before, ai, track);
@@ -108,7 +108,7 @@ void Race::step(const Track& track, const DriveInput& input) {
     reason = Reason::Timeout;
   }
   if (ended()) {
-    for (auto& car : cars) {
+    for (auto &car : cars) {
       car.speed = 0;
     }
   }

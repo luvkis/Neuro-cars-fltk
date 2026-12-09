@@ -1,8 +1,8 @@
 #include "SimulationWindow.h"
 
+#include <FL/Fl_Group.H>
 #include <cmath>
 #include <initializer_list>
-#include <FL/Fl_Group.H>
 
 void SimulationWindow::focusGame() {
   take_focus();
@@ -15,21 +15,22 @@ void SimulationWindow::syncControls() {
   playBtn->color(play ? fl_rgb_color(175, 215, 175) : FL_BACKGROUND_COLOR);
   trainingBtn->color(!play ? fl_rgb_color(175, 215, 175) : FL_BACKGROUND_COLOR);
   startBtn->label(play ? "Start / restart race" : "Start new training");
-  for (Fl_Widget* widget : {static_cast<Fl_Widget*>(pauseBtn),
-                            static_cast<Fl_Widget*>(nextBtn),
-                            static_cast<Fl_Widget*>(saveBtn),
-                            static_cast<Fl_Widget*>(loadBtn),
-                            static_cast<Fl_Widget*>(populationSlider),
-                            static_cast<Fl_Widget*>(speedSlider)}) {
+  for (Fl_Widget *widget :
+       {static_cast<Fl_Widget *>(pauseBtn), static_cast<Fl_Widget *>(nextBtn),
+        static_cast<Fl_Widget *>(saveBtn), static_cast<Fl_Widget *>(loadBtn),
+        static_cast<Fl_Widget *>(populationSlider),
+        static_cast<Fl_Widget *>(speedSlider)}) {
     if (play) {
       widget->hide();
     } else {
       widget->show();
     }
   }
-  std::string label = game.level == customLevel ? "Custom circuit" :
-      "Level " + std::to_string(game.level + 1) + " / " +
-      std::to_string(customLevel) + "  |  " + levels[game.level].difficulty;
+  std::string label = game.level == customLevel
+                          ? "Custom circuit"
+                          : "Level " + std::to_string(game.level + 1) + " / " +
+                                std::to_string(customLevel) + "  |  " +
+                                levels[game.level].difficulty;
   levelLabel->copy_label(label.c_str());
   std::string buttonLabel = std::string(levels[game.level].name) + "  >";
   levelBtn->copy_label(buttonLabel.c_str());
@@ -38,7 +39,8 @@ void SimulationWindow::syncControls() {
   } else {
     clearBtn->hide();
   }
-  if (play && game.race.state == Race::State::Won && game.level < customLevel - 1) {
+  if (play && game.race.state == Race::State::Won &&
+      game.level < customLevel - 1) {
     nextTrackBtn->show();
   } else {
     nextTrackBtn->hide();
@@ -66,7 +68,7 @@ void SimulationWindow::openLevelPicker() {
   drawingPoints.clear();
   if (!picker) {
     // Создаём независимое окно, а не дочерний виджет главного окна.
-    auto* previous = Fl_Group::current();
+    auto *previous = Fl_Group::current();
     Fl_Group::current(nullptr);
     picker = new LevelPicker([this](int level) {
       if (validLevel(level) && level != game.level) {
@@ -116,9 +118,9 @@ void SimulationWindow::startGame() {
 }
 
 // Общий обработчик кнопок. Игровые правила находятся в Game, Race и Training.
-void SimulationWindow::onControl(Fl_Widget* widget, void* data) {
-  auto& w = *static_cast<SimulationWindow*>(data);
-  auto& g = w.game;
+void SimulationWindow::onControl(Fl_Widget *widget, void *data) {
+  auto &w = *static_cast<SimulationWindow *>(data);
+  auto &g = w.game;
   if (widget == w.playBtn) {
     w.selectMode(Game::Mode::Play);
   } else if (widget == w.trainingBtn) {
@@ -153,12 +155,13 @@ void SimulationWindow::onControl(Fl_Widget* widget, void* data) {
     g.training.next(g.track);
     w.redraw();
   } else if (widget == w.saveBtn) {
-    w.message = g.training.save("best_brain.txt") ?
-        "Brain saved." : "Train a population first.";
+    w.message = g.training.save("best_brain.txt") ? "Brain saved."
+                                                  : "Train a population first.";
     w.redraw();
   } else if (widget == w.loadBtn) {
-    w.message = g.training.load(g.track, g.population, "best_brain.txt") ?
-        "Brain loaded." : "No valid brain file or track.";
+    w.message = g.training.load(g.track, g.population, "best_brain.txt")
+                    ? "Brain loaded."
+                    : "No valid brain file or track.";
     w.syncControls();
   }
 }

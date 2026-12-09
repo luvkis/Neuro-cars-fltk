@@ -24,7 +24,7 @@ int SimulationWindow::handle(int event) {
       (event == FL_KEYDOWN || event == FL_KEYUP || event == FL_SHORTCUT)) {
     const bool down = event != FL_KEYUP;
     const int k = Fl::event_key();
-    bool* key = nullptr;
+    bool *key = nullptr;
     if (k == FL_Left || k == 'a' || k == 'A') {
       key = &game.input.left;
     } else if (k == FL_Right || k == 'd' || k == 'D') {

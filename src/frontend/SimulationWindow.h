@@ -9,9 +9,9 @@
 #include <string>
 #include <vector>
 
-#include "game.h"
-#include "LevelPicker.h"
 #include "FieldView.h"
+#include "LevelPicker.h"
+#include "game.h"
 
 // Главное окно отображает состояние Game и передаёт ему команды пользователя.
 class SimulationWindow : public Fl_Double_Window {
@@ -28,21 +28,21 @@ public:
 
 private:
   // FLTK владеет дочерними виджетами окна; отдельное окно удаляем сами.
-  Fl_Button* playBtn = nullptr;
-  Fl_Button* trainingBtn = nullptr;
-  Fl_Button* startBtn = nullptr;
-  Fl_Button* clearBtn = nullptr;
-  Fl_Button* pauseBtn = nullptr;
-  Fl_Button* nextBtn = nullptr;
-  Fl_Button* saveBtn = nullptr;
-  Fl_Button* loadBtn = nullptr;
-  Fl_Button* levelBtn = nullptr;
-  Fl_Button* nextTrackBtn = nullptr;
-  Fl_Button* fullscreenBtn = nullptr;
-  Fl_Box* levelLabel = nullptr;
-  LevelPicker* picker = nullptr;
-  Fl_Value_Slider* populationSlider = nullptr;
-  Fl_Value_Slider* speedSlider = nullptr;
+  Fl_Button *playBtn = nullptr;
+  Fl_Button *trainingBtn = nullptr;
+  Fl_Button *startBtn = nullptr;
+  Fl_Button *clearBtn = nullptr;
+  Fl_Button *pauseBtn = nullptr;
+  Fl_Button *nextBtn = nullptr;
+  Fl_Button *saveBtn = nullptr;
+  Fl_Button *loadBtn = nullptr;
+  Fl_Button *levelBtn = nullptr;
+  Fl_Button *nextTrackBtn = nullptr;
+  Fl_Button *fullscreenBtn = nullptr;
+  Fl_Box *levelLabel = nullptr;
+  LevelPicker *picker = nullptr;
+  Fl_Value_Slider *populationSlider = nullptr;
+  Fl_Value_Slider *speedSlider = nullptr;
 
   bool drawing = false;
   std::vector<Point> drawingPoints;
@@ -55,7 +55,7 @@ private:
   void selectMode(Game::Mode mode);
   void selectLevel(int level);
   void startGame();
-  void drawCar(const Car& car, bool player, bool leader, bool finished);
-  static void timer(void* data);
-  static void onControl(Fl_Widget* widget, void* data);
+  void drawCar(const Car &car, bool player, bool leader, bool finished);
+  static void timer(void *data);
+  static void onControl(Fl_Widget *widget, void *data);
 };

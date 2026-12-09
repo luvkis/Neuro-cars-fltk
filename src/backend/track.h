@@ -24,5 +24,5 @@ struct Track {
 
 Track presetTrack(int level);
 // Строит замкнутую трассу по точкам, нарисованным пользователем.
-Track customTrack(const std::vector<Point>& points, std::string& error);
-Car spawnCar(const Track& track, double lateral, double speed);
+Track customTrack(const std::vector<Point> &points, std::string &error);
+Car spawnCar(const Track &track, double lateral, double speed);
