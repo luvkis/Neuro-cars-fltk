@@ -10,7 +10,7 @@ Car::Car(double start_x, double start_y, double start_angle,
   angle = start_angle;
   speed = start_speed;
 }
-// функция определяет положение машинки.
+// Перемещаем машину на один шаг и проверяем пересечение её пути со стенами.
 void Car::update(const std::vector<Wall> &walls) {
   if (is_alive) {
     Point old_position = position;
@@ -33,7 +33,7 @@ void Car::update(const std::vector<Wall> &walls) {
     }
   }
 }
-// функция определяет то, куда смотрит луч.
+// Пять лучей направлены в разные стороны относительно угла машины.
 std::vector<Point> Car::getSensorEndPoints() {
   std::vector<Point> endpoints;
 
@@ -51,12 +51,11 @@ std::vector<Point> Car::getSensorEndPoints() {
 
   return endpoints;
 }
-// функция определяет утыкаются ли лучи в стенку или нет.
-// смысл в том, что есть параметр t(число от 0 до 1), который показывает то, на
-// каком расстоянии наш луч попал в стену(отношение) если t > 1, то не достает
-// до стены параметр u то же самое, но уже для самой стены.
+// Решаем A + t(B - A) = C + u(D - C).
+// Пересечение лежит на обоих отрезках, когда t и u принадлежат [0, 1].
+// Если определитель нулевой, прямые параллельны или совпадают.
 RayHit Car::getIntersection(Point A, Point B, Point C, Point D) {
-  RayHit result;
+  RayHit result{};
   result.has_hit = false; // по умолчанию мы никуда не врезались
   double determinant =
       (A.x - B.x) * (C.y - D.y) -
@@ -85,13 +84,13 @@ RayHit Car::getIntersection(Point A, Point B, Point C, Point D) {
 
   return result;
 }
-// функция поворачивает машинку, получая информацию от ИИ
+// Поворот пропорционален команде руля от игрока или ИИ.
 void Car::applySteering(double steer_value) {
   if (is_alive) {
     angle += steer_value * turn_speed;
   }
 }
-// функция находит минимальное расстояние до стены
+// Для каждого луча ищем ближайшую стену; слишком малая дистанция — столкновение.
 std::vector<double> Car::getSensorReadings(const std::vector<Wall> &walls) {
   std::vector<Point> endpoints = getSensorEndPoints();
   std::vector<double> readings;
@@ -101,8 +100,9 @@ std::vector<double> Car::getSensorReadings(const std::vector<Wall> &walls) {
     for (size_t j = 0; j < walls.size(); ++j) {
       RayHit hit =
           getIntersection(position, endpoints[i], walls[j].start, walls[j].end);
-      if (hit.has_hit && (hit.distance < min_distance))
+      if (hit.has_hit && hit.distance < min_distance) {
         min_distance = hit.distance;
+      }
     }
     if (min_distance < radius) {
       is_alive = false;
@@ -116,10 +116,12 @@ void Car::setThrottle(double throttle_value) {
   if (is_alive) {
     // Преобразуем [-1..1] в [0..1], затем масштабируем в [min_speed..max_speed]
     double norm = (throttle_value + 1.0) * 0.5;
-    if (norm < 0.0)
+    if (norm < 0.0) {
       norm = 0.0;
-    if (norm > 1.0)
+    }
+    if (norm > 1.0) {
       norm = 1.0;
+    }
     speed = min_speed + norm * (max_speed - min_speed);
   }
 }
